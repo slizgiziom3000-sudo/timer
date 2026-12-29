@@ -30,7 +30,6 @@
         input[type=number] {
             -moz-appearance: textfield;
         }
-        /* Ciemny wygląd kalendarza i zegara w przeglądarkach */
         input[type="datetime-local"]::-webkit-calendar-picker-indicator {
             filter: invert(1);
             cursor: pointer;
@@ -99,7 +98,7 @@
                     <input type="datetime-local" id="dateTimePicker" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
                 </div>
                 <div>
-                    <label class="block text-xs text-slate-500 mb-1">Lub wpisz ręcznie (np. 29.12.2026 15:00)</label>
+                    <label class="block text-xs text-slate-500 mb-1">Lub wpisz ręcznie (np. 28.12.2026 14:40)</label>
                     <input type="text" id="manualDateInput" placeholder="DD.MM.RRRR GG:MM" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 mono">
                 </div>
             </div>
@@ -159,17 +158,16 @@
         const STORAGE_KEY = 'stoper_pro_state_v2';
 
         let state = {
-            elapsedMs: 0,       // aktualnie naliczony czas w ms (gdy zatrzymany)
-            initialMs: 0,       // czas początkowy do resetu
+            elapsedMs: 0,
+            initialMs: 0,
             isRunning: false,
-            lastTickTime: null, // timestamp (Date.now()) momentu ostatniego startu
+            lastTickTime: null,
             soundEnabled: true,
-            originDateStr: null // opcjonalny opis daty startu
+            originDateStr: null
         };
 
         let timerInterval = null;
 
-        // Elementy DOM
         const dispDays = document.getElementById('dispDays');
         const dispHours = document.getElementById('dispHours');
         const dispMinutes = document.getElementById('dispMinutes');
@@ -194,7 +192,6 @@
         const inSeconds = document.getElementById('inSeconds');
         const setInitialBtn = document.getElementById('setInitialBtn');
 
-        // Prosty dźwięk kliknięcia (Web Audio API)
         function playBeep(freq = 600, duration = 0.06) {
             if (!state.soundEnabled) return;
             try {
@@ -295,7 +292,6 @@
             soundToggle.textContent = state.soundEnabled ? 'Dźwięk: Wł.' : 'Dźwięk: Wył.';
         }
 
-        // Start / Pauza
         startPauseBtn.addEventListener('click', () => {
             if (state.isRunning) {
                 state.elapsedMs = getCurrentMs();
@@ -313,7 +309,6 @@
             render();
         });
 
-        // Reset do początkowego
         resetInitialBtn.addEventListener('click', () => {
             state.elapsedMs = state.initialMs;
             state.originDateStr = null;
@@ -325,7 +320,6 @@
             render();
         });
 
-        // Reset do zera
         resetZeroBtn.addEventListener('click', () => {
             state.elapsedMs = 0;
             state.initialMs = 0;
@@ -338,14 +332,12 @@
             render();
         });
 
-        // Dźwięk
         soundToggle.addEventListener('click', () => {
             state.soundEnabled = !state.soundEnabled;
             updateSoundUI();
             saveState();
         });
 
-        // Ustawienie czasu początkowego z pól Dni/Godz/Min/Sek
         setInitialBtn.addEventListener('click', () => {
             const d = Math.max(0, parseInt(inDays.value) || 0);
             const h = Math.max(0, parseInt(inHours.value) || 0);
@@ -364,7 +356,6 @@
             render();
         });
 
-        // Szybkie dodawanie/odejmowanie czasu
         document.querySelectorAll('.quick-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const deltaMs = parseInt(btn.dataset.delta) * 1000;
@@ -380,7 +371,6 @@
             });
         });
 
-        // Parsowanie ręcznego formatu DD.MM.RRRR GG:MM (lub z kropką zamiast dwukropka)
         function parseManualDate(str) {
             const clean = str.trim().replace(/\s+/g, ' ');
             const match = clean.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2})[:.](\d{2})$/);
@@ -398,7 +388,6 @@
             return dt;
         }
 
-        // Ustawienie od dokładnej daty i godziny
         setFromDateBtn.addEventListener('click', () => {
             dateError.classList.add('hidden');
             let targetDate = null;
@@ -407,7 +396,7 @@
             if (manualDateInput.value.trim() !== '') {
                 targetDate = parseManualDate(manualDateInput.value);
                 if (!targetDate) {
-                    dateError.textContent = 'Nieprawidłowy format. Użyj np. 29.12.2026 15:00';
+                    dateError.textContent = 'Nieprawidłowy format. Użyj np. 28.12.2026 14:40';
                     dateError.classList.remove('hidden');
                     return;
                 }
@@ -438,7 +427,6 @@
             render();
         });
 
-        // Czyszczenie ręcznego pola, gdy wybieramy z kalendarza (i odwrotnie)
         dateTimePicker.addEventListener('input', () => {
             if (dateTimePicker.value) manualDateInput.value = '';
         });
@@ -446,7 +434,15 @@
             if (manualDateInput.value.trim() !== '') dateTimePicker.value = '';
         });
 
-        loadState();
+        // Automatyczny start od 28.12.2026 14:40
+        state.elapsedMs = Date.now() - new Date(2026, 11, 28, 14, 40, 0).getTime(); // miesiąc 11 = grudzień
+        state.initialMs = state.elapsedMs;
+        state.isRunning = true;
+        state.lastTickTime = Date.now();
+        state.originDateStr = '28.12.2026 14:40';
+        saveState();
+        startLoop();
+        render();
     </script>
 </body>
 </html>
