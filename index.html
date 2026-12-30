@@ -1,448 +1,49 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stoper Pro</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0b1120;
-            color: #f8fafc;
-        }
-        .mono {
-            font-family: 'JetBrains Mono', monospace;
-        }
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(0.85); }
-        }
-        .status-running {
-            animation: pulse-dot 1.5s infinite ease-in-out;
-        }
-        input::-webkit-outer-spin-button,
-        input::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input[type=number] {
-            -moz-appearance: textfield;
-        }
-        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-            filter: invert(1);
-            cursor: pointer;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Timer</title>
+<style>
+  body {
+    margin: 0;
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+    font-size: 64px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.8);
+  }
+</style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4">
+<body>
+<div id="timer"></div>
+<script>
+  const target = new Date("2026-12-30T15:00:00").getTime();
 
-    <div class="w-full max-w-2xl bg-slate-900/90 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 backdrop-blur-sm">
-        <!-- Nagłówek -->
-        <div class="flex items-center justify-between mb-6">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-                    <span id="statusDot" class="w-3 h-3 rounded-full bg-slate-600 inline-block transition-colors"></span>
-                    Stoper Pro
-                </h1>
-                <p id="statusText" class="text-sm text-slate-400 mt-0.5">Wstrzymany</p>
-            </div>
-            <button id="soundToggle" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                Dźwięk: Wł.
-            </button>
-        </div>
+  function updateTimer() {
+    const now = new Date().getTime();
+    const diff = target - now;
 
-        <!-- Wyświetlacz czasu -->
-        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-6 sm:p-8 mb-6 text-center shadow-inner">
-            <div class="grid grid-cols-4 gap-2 sm:gap-4 items-center">
-                <div>
-                    <div id="dispDays" class="mono text-3xl sm:text-5xl font-bold text-cyan-400">00</div>
-                    <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-500 mt-1">Dni</div>
-                </div>
-                <div>
-                    <div id="dispHours" class="mono text-3xl sm:text-5xl font-bold text-emerald-400">00</div>
-                    <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-500 mt-1">Godz</div>
-                </div>
-                <div>
-                    <div id="dispMinutes" class="mono text-3xl sm:text-5xl font-bold text-emerald-400">00</div>
-                    <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-500 mt-1">Min</div>
-                </div>
-                <div>
-                    <div id="dispSeconds" class="mono text-3xl sm:text-5xl font-bold text-white">00</div>
-                    <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-500 mt-1">Sek</div>
-                </div>
-            </div>
-            <p id="futureNotice" class="hidden text-xs text-amber-400 mt-4 font-medium"></p>
-        </div>
+    if (diff > 0) {
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      document.getElementById("timer").textContent =
+        "-" +
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0");
+    } else {
+      document.getElementById("timer").textContent = "00:00:00";
+    }
+  }
 
-        <!-- Główne przyciski sterowania -->
-        <div class="grid grid-cols-3 gap-3 mb-8">
-            <button id="startPauseBtn" class="py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition shadow-lg shadow-emerald-500/20 active:scale-[0.98]">
-                Start
-            </button>
-            <button id="resetInitialBtn" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium border border-slate-700 transition active:scale-[0.98]">
-                Reset do pocz.
-            </button>
-            <button id="resetZeroBtn" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/40 text-slate-300 font-medium border border-slate-700 transition active:scale-[0.98]">
-                Reset do 0
-            </button>
-        </div>
-
-        <!-- Sekcja: Ustaw od daty i godziny -->
-        <div class="border-t border-slate-800 pt-6 mb-6">
-            <h2 class="text-sm font-semibold text-slate-300 mb-3">Ustaw od dokładnej daty i godziny</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                <div>
-                    <label class="block text-xs text-slate-500 mb-1">Wybierz z kalendarza</label>
-                    <input type="datetime-local" id="dateTimePicker" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-500 mb-1">Lub wpisz ręcznie (np. 28.12.2026 14:40)</label>
-                    <input type="text" id="manualDateInput" placeholder="DD.MM.RRRR GG:MM" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500 mono">
-                </div>
-            </div>
-            <button id="setFromDateBtn" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold transition active:scale-[0.98]">
-                Ustaw i uruchom od tej daty
-            </button>
-            <p id="dateError" class="hidden text-xs text-rose-400 mt-2"></p>
-        </div>
-
-        <!-- Sekcja: Ustaw czas początkowy ręcznie -->
-        <div class="border-t border-slate-800 pt-6 mb-6">
-            <h2 class="text-sm font-semibold text-slate-300 mb-3">Ustaw czas początkowy (Dni / Godz / Min / Sek)</h2>
-            <div class="grid grid-cols-4 gap-2 sm:gap-3 mb-3">
-                <div>
-                    <label class="block text-[11px] text-slate-500 mb-1 text-center">Dni</label>
-                    <input type="number" id="inDays" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2 text-center text-white mono focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] text-slate-500 mb-1 text-center">Godziny</label>
-                    <input type="number" id="inHours" min="0" max="23" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2 text-center text-white mono focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] text-slate-500 mb-1 text-center">Minuty</label>
-                    <input type="number" id="inMinutes" min="0" max="59" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2 text-center text-white mono focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] text-slate-500 mb-1 text-center">Sekundy</label>
-                    <input type="number" id="inSeconds" min="0" max="59" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2 text-center text-white mono focus:outline-none focus:border-cyan-500">
-                </div>
-            </div>
-            <button id="setInitialBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition">
-                Zastosuj jako czas początkowy
-            </button>
-        </div>
-
-        <!-- Sekcja: Szybkie dodawanie / odejmowanie czasu -->
-        <div class="border-t border-slate-800 pt-6">
-            <h2 class="text-sm font-semibold text-slate-300 mb-3">Dodaj lub odejmij czas w trakcie działania</h2>
-            <div class="flex flex-wrap gap-2 mb-3">
-                <button data-delta="10" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition">+10s</button>
-                <button data-delta="60" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition">+1m</button>
-                <button data-delta="600" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition">+10m</button>
-                <button data-delta="3600" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition">+1h</button>
-                <button data-delta="86400" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition">+1d</button>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button data-delta="-10" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">-10s</button>
-                <button data-delta="-60" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">-1m</button>
-                <button data-delta="-600" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">-10m</button>
-                <button data-delta="-3600" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">-1h</button>
-                <button data-delta="-86400" class="quick-btn flex-1 min-w-[60px] py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">-1d</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const STORAGE_KEY = 'stoper_pro_state_v2';
-
-        let state = {
-            elapsedMs: 0,
-            initialMs: 0,
-            isRunning: false,
-            lastTickTime: null,
-            soundEnabled: true,
-            originDateStr: null
-        };
-
-        let timerInterval = null;
-
-        const dispDays = document.getElementById('dispDays');
-        const dispHours = document.getElementById('dispHours');
-        const dispMinutes = document.getElementById('dispMinutes');
-        const dispSeconds = document.getElementById('dispSeconds');
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
-        const futureNotice = document.getElementById('futureNotice');
-
-        const startPauseBtn = document.getElementById('startPauseBtn');
-        const resetInitialBtn = document.getElementById('resetInitialBtn');
-        const resetZeroBtn = document.getElementById('resetZeroBtn');
-        const soundToggle = document.getElementById('soundToggle');
-
-        const dateTimePicker = document.getElementById('dateTimePicker');
-        const manualDateInput = document.getElementById('manualDateInput');
-        const setFromDateBtn = document.getElementById('setFromDateBtn');
-        const dateError = document.getElementById('dateError');
-
-        const inDays = document.getElementById('inDays');
-        const inHours = document.getElementById('inHours');
-        const inMinutes = document.getElementById('inMinutes');
-        const inSeconds = document.getElementById('inSeconds');
-        const setInitialBtn = document.getElementById('setInitialBtn');
-
-        function playBeep(freq = 600, duration = 0.06) {
-            if (!state.soundEnabled) return;
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.frequency.value = freq;
-                gain.gain.value = 0.05;
-                osc.start();
-                osc.stop(ctx.currentTime + duration);
-            } catch (e) {}
-        }
-
-        function saveState() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        }
-
-        function loadState() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    state = { ...state, ...parsed };
-                } catch (e) {}
-            }
-            updateSoundUI();
-            if (state.isRunning && state.lastTickTime) {
-                startLoop();
-            }
-            render();
-        }
-
-        function getCurrentMs() {
-            if (state.isRunning && state.lastTickTime) {
-                return state.elapsedMs + (Date.now() - state.lastTickTime);
-            }
-            return state.elapsedMs;
-        }
-
-        function pad(n) {
-            return String(Math.floor(Math.abs(n))).padStart(2, '0');
-        }
-
-        function render() {
-            const rawMs = getCurrentMs();
-            const isFuture = rawMs < 0;
-            const totalSeconds = Math.floor(Math.abs(rawMs) / 1000);
-
-            const days = Math.floor(totalSeconds / 86400);
-            const hours = Math.floor((totalSeconds % 86400) / 3600);
-            const minutes = Math.floor((totalSeconds % 3600) / 60);
-            const seconds = totalSeconds % 60;
-
-            dispDays.textContent = pad(days);
-            dispHours.textContent = pad(hours);
-            dispMinutes.textContent = pad(minutes);
-            dispSeconds.textContent = pad(seconds);
-
-            if (isFuture) {
-                futureNotice.classList.remove('hidden');
-                futureNotice.textContent = 'Wybrana data jest w przyszłości — odliczanie do startu!';
-                dispDays.classList.add('text-amber-400');
-                dispDays.classList.remove('text-cyan-400');
-            } else {
-                futureNotice.classList.add('hidden');
-                dispDays.classList.add('text-cyan-400');
-                dispDays.classList.remove('text-amber-400');
-            }
-
-            if (state.isRunning) {
-                statusDot.className = 'w-3 h-3 rounded-full bg-emerald-400 inline-block status-running';
-                statusText.textContent = state.originDateStr ? `Działa (od ${state.originDateStr})` : 'Działa — liczy w górę';
-                startPauseBtn.textContent = 'Pauza';
-                startPauseBtn.className = 'py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition shadow-lg shadow-amber-500/20 active:scale-[0.98]';
-            } else {
-                statusDot.className = 'w-3 h-3 rounded-full bg-slate-600 inline-block';
-                statusText.textContent = state.originDateStr ? `Wstrzymany (od ${state.originDateStr})` : 'Wstrzymany';
-                startPauseBtn.textContent = 'Start';
-                startPauseBtn.className = 'py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition shadow-lg shadow-emerald-500/20 active:scale-[0.98]';
-            }
-        }
-
-        function startLoop() {
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(render, 200);
-        }
-
-        function stopLoop() {
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-        }
-
-        function updateSoundUI() {
-            soundToggle.textContent = state.soundEnabled ? 'Dźwięk: Wł.' : 'Dźwięk: Wył.';
-        }
-
-        startPauseBtn.addEventListener('click', () => {
-            if (state.isRunning) {
-                state.elapsedMs = getCurrentMs();
-                state.isRunning = false;
-                state.lastTickTime = null;
-                stopLoop();
-                playBeep(400);
-            } else {
-                state.isRunning = true;
-                state.lastTickTime = Date.now();
-                startLoop();
-                playBeep(750);
-            }
-            saveState();
-            render();
-        });
-
-        resetInitialBtn.addEventListener('click', () => {
-            state.elapsedMs = state.initialMs;
-            state.originDateStr = null;
-            if (state.isRunning) {
-                state.lastTickTime = Date.now();
-            }
-            playBeep(500);
-            saveState();
-            render();
-        });
-
-        resetZeroBtn.addEventListener('click', () => {
-            state.elapsedMs = 0;
-            state.initialMs = 0;
-            state.originDateStr = null;
-            state.isRunning = false;
-            state.lastTickTime = null;
-            stopLoop();
-            playBeep(300, 0.1);
-            saveState();
-            render();
-        });
-
-        soundToggle.addEventListener('click', () => {
-            state.soundEnabled = !state.soundEnabled;
-            updateSoundUI();
-            saveState();
-        });
-
-        setInitialBtn.addEventListener('click', () => {
-            const d = Math.max(0, parseInt(inDays.value) || 0);
-            const h = Math.max(0, parseInt(inHours.value) || 0);
-            const m = Math.max(0, parseInt(inMinutes.value) || 0);
-            const s = Math.max(0, parseInt(inSeconds.value) || 0);
-            const totalMs = ((d * 86400) + (h * 3600) + (m * 60) + s) * 1000;
-
-            state.initialMs = totalMs;
-            state.elapsedMs = totalMs;
-            state.originDateStr = null;
-            if (state.isRunning) {
-                state.lastTickTime = Date.now();
-            }
-            playBeep(680);
-            saveState();
-            render();
-        });
-
-        document.querySelectorAll('.quick-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const deltaMs = parseInt(btn.dataset.delta) * 1000;
-                const current = getCurrentMs();
-                const updated = Math.max(0, current + deltaMs);
-                state.elapsedMs = updated;
-                if (state.isRunning) {
-                    state.lastTickTime = Date.now();
-                }
-                playBeep(deltaMs > 0 ? 800 : 350, 0.04);
-                saveState();
-                render();
-            });
-        });
-
-        function parseManualDate(str) {
-            const clean = str.trim().replace(/\s+/g, ' ');
-            const match = clean.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2})[:.](\d{2})$/);
-            if (!match) return null;
-            const day = parseInt(match[1], 10);
-            const month = parseInt(match[2], 10) - 1;
-            const year = parseInt(match[3], 10);
-            const hour = parseInt(match[4], 10);
-            const minute = parseInt(match[5], 10);
-
-            const dt = new Date(year, month, day, hour, minute, 0, 0);
-            if (isNaN(dt.getTime()) || dt.getDate() !== day || dt.getMonth() !== month) {
-                return null;
-            }
-            return dt;
-        }
-
-        setFromDateBtn.addEventListener('click', () => {
-            dateError.classList.add('hidden');
-            let targetDate = null;
-            let label = '';
-
-            if (manualDateInput.value.trim() !== '') {
-                targetDate = parseManualDate(manualDateInput.value);
-                if (!targetDate) {
-                    dateError.textContent = 'Nieprawidłowy format. Użyj np. 28.12.2026 14:40';
-                    dateError.classList.remove('hidden');
-                    return;
-                }
-                label = manualDateInput.value.trim();
-            } else if (dateTimePicker.value) {
-                targetDate = new Date(dateTimePicker.value);
-                if (isNaN(targetDate.getTime())) {
-                    dateError.textContent = 'Nieprawidłowa data z kalendarza.';
-                    dateError.classList.remove('hidden');
-                    return;
-                }
-                label = `${pad(targetDate.getDate())}.${pad(targetDate.getMonth() + 1)}.${targetDate.getFullYear()} ${pad(targetDate.getHours())}:${pad(targetDate.getMinutes())}`;
-            } else {
-                dateError.textContent = 'Wybierz datę z kalendarza lub wpisz ją ręcznie.';
-                dateError.classList.remove('hidden');
-                return;
-            }
-
-            const diffMs = Date.now() - targetDate.getTime();
-            state.elapsedMs = diffMs;
-            state.initialMs = diffMs;
-            state.originDateStr = label;
-            state.isRunning = true;
-            state.lastTickTime = Date.now();
-            startLoop();
-            playBeep(750);
-            saveState();
-            render();
-        });
-
-        dateTimePicker.addEventListener('input', () => {
-            if (dateTimePicker.value) manualDateInput.value = '';
-        });
-        manualDateInput.addEventListener('input', () => {
-            if (manualDateInput.value.trim() !== '') dateTimePicker.value = '';
-        });
-
-        // Automatyczny start od 28.12.2026 14:40
-        state.elapsedMs = Date.now() - new Date(2026, 11, 28, 14, 40, 0).getTime(); // miesiąc 11 = grudzień
-        state.initialMs = state.elapsedMs;
-        state.isRunning = true;
-        state.lastTickTime = Date.now();
-        state.originDateStr = '28.12.2026 14:40';
-        saveState();
-        startLoop();
-        render();
-    </script>
+  updateTimer();
+  setInterval(updateTimer, 1000);
+</script>
 </body>
 </html>
