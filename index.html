@@ -27,19 +27,19 @@
   function updateTimer() {
     const now = new Date().getTime();
     const diff = target - now;
+    const isBefore = diff > 0;
+    const absDiff = Math.abs(diff);
 
-    if (diff > 0) {
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-      document.getElementById("timer").textContent =
-        "-" +
-        String(hours).padStart(2, "0") + ":" +
-        String(minutes).padStart(2, "0") + ":" +
-        String(seconds).padStart(2, "0");
-    } else {
-      document.getElementById("timer").textContent = "00:00:00";
-    }
+    const hours = Math.floor(absDiff / (1000 * 60 * 60));
+    const minutes = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((absDiff % (1000 * 60)) / 1000);
+
+    const prefix = isBefore ? "-" : "";
+    document.getElementById("timer").textContent =
+      prefix +
+      String(hours).padStart(2, "0") + ":" +
+      String(minutes).padStart(2, "0") + ":" +
+      String(seconds).padStart(2, "0");
   }
 
   updateTimer();
